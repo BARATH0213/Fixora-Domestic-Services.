@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact Us - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1>Contact Fixora</h1>
+        <p class="text-muted mb-0 mt-1">Have questions about a service or booking? Reach out to our support team.</p>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="app-card p-4 h-100">
+                <h4 class="fw-bold mb-3">Get in Touch</h4>
+                <p class="text-muted mb-4">
+                    Our customer care team is ready to assist you with service inquiries, scheduling help, and booking updates.
+                </p>
+
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <div class="stat-icon flex-shrink-0"><i class="bi bi-envelope-fill"></i></div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Email Support</h6>
+                        <p class="text-muted mb-0">support@fixora.com</p>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <div class="stat-icon flex-shrink-0"><i class="bi bi-telephone-fill"></i></div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Phone Helpline</h6>
+                        <p class="text-muted mb-0">+91 9876543210</p>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-start gap-3 mb-4">
+                    <div class="stat-icon flex-shrink-0"><i class="bi bi-clock-fill"></i></div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Service Hours</h6>
+                        <p class="text-muted mb-0">Monday &ndash; Sunday, 8:00 AM &ndash; 8:00 PM</p>
+                    </div>
+                </div>
+
+                <a href="{% url 'services:list' %}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-grid me-1"></i>Browse Services
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="app-card p-4 p-md-5">
+                <h4 class="fw-bold mb-3">Send Us a Message</h4>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.name.id_for_label }}" class="form-label fw-semibold">Full Name</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">Email Address</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label for="{{ form.subject.id_for_label }}" class="form-label fw-semibold">Subject</label>
+                            {{ form.subject }}
+                            {% if form.subject.errors %}<div class="text-danger small mt-1">{{ form.subject.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label for="{{ form.message.id_for_label }}" class="form-label fw-semibold">Message</label>
+                            {{ form.message }}
+                            {% if form.message.errors %}<div class="text-danger small mt-1">{{ form.message.errors|join:", " }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg mt-4 px-4">
+                        <i class="bi bi-send me-2"></i>Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

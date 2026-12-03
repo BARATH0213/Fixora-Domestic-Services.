@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_heading }} - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>{{ page_heading }}</h1>
+            <p class="text-muted mb-0 mt-1">
+                Technician: <strong>{{ employee.full_name }}</strong> &middot; {{ employee.specialization }}
+            </p>
+        </div>
+        <a href="{% url 'employees:dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Employee Dashboard
+        </a>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="d-flex gap-2 flex-wrap mb-4">
+        <a href="{% url 'employees:jobs' %}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            Total Assigned ({{ stats.total }})
+        </a>
+        <a href="{% url 'employees:jobs' %}?status=Assigned" class="btn btn-sm {% if status_filter == 'Assigned' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            Assigned - Pending Start ({{ stats.assigned }})
+        </a>
+        <a href="{% url 'employees:jobs' %}?status=In%20Progress" class="btn btn-sm {% if status_filter == 'In Progress' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            In Progress ({{ stats.in_progress }})
+        </a>
+        <a href="{% url 'employees:jobs' %}?status=Completed" class="btn btn-sm {% if status_filter == 'Completed' %}btn-success{% else %}btn-outline-success{% endif %}">
+            Completed ({{ stats.completed }})
+        </a>
+    </div>
+
+    {% if jobs %}
+        <div class="row g-4">
+            {% for job in jobs %}
+                <div class="col-lg-6">
+                    <div class="app-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Job #{{ job.pk }}</span>
+                                    <h4 class="fw-bold text-primary mb-0">{{ job.service.name }}</h4>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge {{ job.status_badge_class }} fs-6">{{ job.status }}</span>
+                                    {% if job.is_awaiting_customer_confirmation %}
+                                        <div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis">Awaiting Customer Confirm</span></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <dl class="row small mb-3">
+                                <dt class="col-4 text-muted">Customer</dt>
+                                <dd class="col-8 fw-semibold mb-1">{{ job.customer_name }}</dd>
+
+                                <dt class="col-4 text-muted">Contact Phone</dt>
+                                <dd class="col-8 mb-1"><i class="bi bi-telephone text-primary me-1"></i>{{ job.contact_phone }}</dd>
+
+                                <dt class="col-4 text-muted">Service Address</dt>
+                                <dd class="col-8 mb-1">{{ job.service_address }}</dd>
+
+                                <dt class="col-4 text-muted">Schedule</dt>
+                                <dd class="col-8 mb-1">{{ job.booking_date|date:"M d, Y" }} at {{ job.booking_time|time:"h:i A" }}</dd>
+
+                                <dt class="col-4 text-muted">Price</dt>
+                                <dd class="col-8 fw-bold text-dark mb-1">₹{{ job.total_price }}</dd>
+
+                                {% if job.notes %}
+                                    <dt class="col-4 text-muted">Notes</dt>
+                                    <dd class="col-8 mb-0">{{ job.notes }}</dd>
+                                {% endif %}
+                            </dl>
+                        </div>
+
+                        <div class="d-flex gap-2 flex-wrap pt-3 border-top">
+                            <a href="{% url 'employees:job_detail' job.pk %}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-eye me-1"></i>Full Details
+                            </a>
+                            {% if job.can_employee_mark_in_progress %}
+                                <form method="post" action="{% url 'employees:update_status' job.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="status" value="In Progress">
+                                    <input type="hidden" name="next" value="jobs">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-play-circle me-1"></i>Start Job (In Progress)
+                                    </button>
+                                </form>
+                            {% endif %}
+                            {% if job.can_employee_mark_completed %}
+                                <form method="post" action="{% url 'employees:update_status' job.pk %}" class="d-inline" data-confirm="Mark job #{{ job.pk }} as Completed?">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="status" value="Completed">
+                                    <input type="hidden" name="next" value="jobs">
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="bi bi-check-circle me-1"></i>Mark Completed
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="app-card p-5 text-center">
+            <i class="bi bi-clipboard fs-1 text-primary mb-2"></i>
+            <h5>No jobs found in "{{ page_heading }}"</h5>
+            <p class="text-muted mb-3">Switch to another category or check back when an administrator assigns a booking.</p>
+            <a href="{% url 'employees:jobs' %}" class="btn btn-primary">View All Assigned Jobs</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

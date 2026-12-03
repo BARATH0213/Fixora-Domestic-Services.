@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Bookings - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>All Booking Requests</h1>
+            <p class="text-muted mb-0 mt-1">Accept, reject, assign employees, and monitor booking statuses.</p>
+        </div>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="app-card p-3 p-md-4 mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search customer, service, or phone...">
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="ongoing" {% if status_filter == 'ongoing' %}selected{% endif %}>Ongoing (Accepted / Assigned / In Progress)</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                {% if status_filter or query %}
+                    <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="app-card p-4">
+        {% if bookings %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-mobile-cards">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#ID</th>
+                            <th>Customer</th>
+                            <th>Service</th>
+                            <th>Date &amp; Time</th>
+                            <th>Assigned Employee</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th class="text-end">Manage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                            <tr>
+                                <td class="fw-semibold" data-label="Booking ID">#{{ booking.pk }}</td>
+                                <td data-label="Customer">
+                                    <div class="fw-semibold">{{ booking.customer_name }}</div>
+                                    <small class="text-muted">{{ booking.contact_phone }}</small>
+                                </td>
+                                <td data-label="Service">{{ booking.service.name }}</td>
+                                <td data-label="Schedule">
+                                    <div>{{ booking.booking_date|date:"M d, Y" }}</div>
+                                    <small class="text-muted">{{ booking.booking_time|time:"h:i A" }}</small>
+                                </td>
+                                <td data-label="Technician">
+                                    {% if booking.employee %}
+                                        <div>{{ booking.employee.full_name }}</div>
+                                        <small class="text-muted"><code>{{ booking.employee.user.username }}</code></small>
+                                    {% else %}
+                                        <span class="text-muted">Unassigned</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Price">₹{{ booking.total_price }}</td>
+                                <td data-label="Status"><span class="badge {{ booking.status_badge_class }}">{{ booking.status }}</span></td>
+                                <td class="text-end actions-cell">
+                                    <a href="{% url 'admin_panel:booking_detail' booking.pk %}" class="btn btn-sm btn-primary">Manage</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted text-center py-4 mb-0">No bookings match the selected filters.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

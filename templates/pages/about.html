@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1>About Fixora</h1>
+        <p class="text-muted mb-0 mt-1">Trusted household services delivered cleanly from booking to completion.</p>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="app-card p-4 p-md-5 mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-2">Who We Are</span>
+                <h2 class="fw-bold mb-3">Making Home Maintenance Simple, Transparent &amp; Reliable</h2>
+                <p class="text-secondary lh-lg">
+                    Fixora connects households with trained, verified domestic service professionals across
+                    plumbing, electrical repairs, house cleaning, AC servicing, painting, and carpentry.
+                </p>
+                <p class="text-secondary lh-lg mb-4">
+                    Whether you are booking from your desktop computer or your mobile phone, you can browse
+                    {{ services_count }} active services with transparent pricing, pick your preferred date and time,
+                    and track your request step by step until the job is completed.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{% url 'services:list' %}" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-grid me-2"></i>Explore Services
+                    </a>
+                    <a href="{% url 'contact' %}" class="btn btn-outline-primary btn-lg px-4">
+                        <i class="bi bi-envelope me-2"></i>Contact Us
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon mx-auto mb-2"><i class="bi bi-shield-check"></i></div>
+                            <h6 class="fw-bold mb-1">Verified Staff</h6>
+                            <small class="text-muted">Admin-vetted specialists</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon mx-auto mb-2"><i class="bi bi-currency-rupee"></i></div>
+                            <h6 class="fw-bold mb-1">Clear Pricing</h6>
+                            <small class="text-muted">Upfront service rates</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon mx-auto mb-2"><i class="bi bi-calendar2-check"></i></div>
+                            <h6 class="fw-bold mb-1">Flexible Slots</h6>
+                            <small class="text-muted">Book date &amp; time online</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="stat-icon mx-auto mb-2"><i class="bi bi-phone"></i></div>
+                            <h6 class="fw-bold mb-1">Any Device</h6>
+                            <small class="text-muted">Desktop &amp; mobile ready</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card p-4 p-md-5">
+        <h3 class="fw-bold text-center mb-4">How Fixora Works</h3>
+        <div class="row g-4 text-center">
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 h-100 rounded-3 bg-light">
+                    <div class="stat-icon mx-auto mb-3 fw-bold">1</div>
+                    <h6 class="fw-bold">Choose a Service</h6>
+                    <p class="text-muted small mb-0">Explore available domestic services and view transparent pricing.</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 h-100 rounded-3 bg-light">
+                    <div class="stat-icon mx-auto mb-3 fw-bold">2</div>
+                    <h6 class="fw-bold">Schedule Online</h6>
+                    <p class="text-muted small mb-0">Select your preferred date, time slot, and service address.</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 h-100 rounded-3 bg-light">
+                    <div class="stat-icon mx-auto mb-3 fw-bold">3</div>
+                    <h6 class="fw-bold">Technician Assigned</h6>
+                    <p class="text-muted small mb-0">Our admin team accepts your booking and assigns a specialist.</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 h-100 rounded-3 bg-light">
+                    <div class="stat-icon mx-auto mb-3 fw-bold">4</div>
+                    <h6 class="fw-bold">Track to Completion</h6>
+                    <p class="text-muted small mb-0">Follow live updates from Pending and In Progress to Completed.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

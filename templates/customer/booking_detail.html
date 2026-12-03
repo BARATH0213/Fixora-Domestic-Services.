@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking #{{ booking.pk }} - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Booking #{{ booking.pk }} &mdash; {{ booking.service.name }}</h1>
+            <p class="text-muted mb-0 mt-1">Submitted on {{ booking.created_at|date:"M d, Y h:i A" }}</p>
+        </div>
+        <span class="badge fs-6 px-3 py-2 {{ booking.status_badge_class }}">{{ booking.status }}</span>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="app-card p-4 mb-4">
+        <h6 class="fw-bold text-uppercase text-muted small mb-3">Booking Status Tracker</h6>
+        {% if booking.status == 'Cancelled' or booking.status == 'Rejected' %}
+            <div class="alert {% if booking.status == 'Cancelled' %}alert-secondary{% else %}alert-danger{% endif %} mb-0">
+                Current Status: <strong>{{ booking.status }}</strong>.
+            </div>
+        {% else %}
+            <div class="status-steps">
+                <span class="status-step {% if booking.status == 'Pending' %}active{% else %}completed-step{% endif %}">1. Pending</span>
+                <span class="status-step {% if booking.status == 'Accepted' %}active{% elif booking.status in 'Assigned,In Progress,Completed' %}completed-step{% endif %}">2. Accepted</span>
+                <span class="status-step {% if booking.status == 'Assigned' %}active{% elif booking.status in 'In Progress,Completed' %}completed-step{% endif %}">3. Assigned</span>
+                <span class="status-step {% if booking.status == 'In Progress' and not booking.employee_completed %}active{% elif booking.employee_completed or booking.status == 'Completed' %}completed-step{% endif %}">4. In Progress</span>
+                <span class="status-step {% if booking.is_awaiting_customer_confirmation %}active{% elif booking.employee_completed %}completed-step{% endif %}">5. Technician Done</span>
+                <span class="status-step {% if booking.status == 'Completed' %}completed-step{% endif %}">6. Customer Confirmed (Completed)</span>
+            </div>
+            {% if booking.can_customer_confirm_completion %}
+                <div class="alert alert-warning mt-3 mb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <i class="bi bi-shield-check me-1"></i>
+                        <strong>Verification Required:</strong> Your technician marked this service as finished. Confirm below only if the work is completed satisfactorily.
+                    </div>
+                    <form method="post" action="{% url 'bookings:confirm_complete' booking.pk %}" data-confirm="Confirm that work for booking #{{ booking.pk }} is fully completed?">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm px-3">
+                            <i class="bi bi-check2-circle me-1"></i>Mark as Completed
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="app-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Service &amp; Schedule Details</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Service</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ booking.service.name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Price</dt>
+                    <dd class="col-sm-8 fw-bold text-primary">₹{{ booking.total_price }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Scheduled Date</dt>
+                    <dd class="col-sm-8">{{ booking.booking_date|date:"l, M d, Y" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Scheduled Time</dt>
+                    <dd class="col-sm-8">{{ booking.booking_time|time:"h:i A" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Contact Name</dt>
+                    <dd class="col-sm-8">{{ booking.customer_name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Contact Phone</dt>
+                    <dd class="col-sm-8">{{ booking.contact_phone }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Service Address</dt>
+                    <dd class="col-sm-8">{{ booking.service_address }}</dd>
+
+                    {% if booking.notes %}
+                        <dt class="col-sm-4 text-muted">Notes</dt>
+                        <dd class="col-sm-8">{{ booking.notes }}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="app-card p-4 mb-4">
+                <h5 class="fw-bold mb-3">Assigned Technician</h5>
+                {% if booking.employee %}
+                    <p class="mb-1 fw-semibold fs-5">{{ booking.employee.full_name }}</p>
+                    <p class="text-muted mb-2">{{ booking.employee.specialization }}</p>
+                    <p class="mb-0"><i class="bi bi-telephone text-primary me-2"></i>{{ booking.employee.phone }}</p>
+                {% else %}
+                    <p class="text-muted mb-0">An administrator will assign a technician shortly.</p>
+                {% endif %}
+            </div>
+
+            <div class="app-card p-4">
+                <h5 class="fw-bold mb-3">Actions</h5>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{% url 'bookings:history' %}" class="btn btn-outline-primary">Back to History</a>
+                    {% if booking.can_customer_confirm_completion %}
+                        <form method="post" action="{% url 'bookings:confirm_complete' booking.pk %}" data-confirm="Confirm that work for booking #{{ booking.pk }} is fully completed?">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check2-circle me-1"></i>Confirm Completed
+                            </button>
+                        </form>
+                    {% endif %}
+                    {% if booking.can_download_invoice %}
+                        <a href="{% url 'bookings:invoice' booking.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-receipt me-1"></i>View Invoice
+                        </a>
+                        <a href="{% url 'bookings:invoice_pdf' booking.pk %}" class="btn btn-primary">
+                            <i class="bi bi-file-earmark-arrow-down me-1"></i>Download PDF Invoice
+                        </a>
+                    {% endif %}
+                    {% if booking.can_cancel %}
+                        <form method="post" action="{% url 'bookings:cancel' booking.pk %}" data-confirm="Cancel booking #{{ booking.pk }}?">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-x-circle me-1"></i>Cancel Booking
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

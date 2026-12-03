@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Book {{ service.name }} - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1>Book {{ service.name }}</h1>
+        <p class="text-muted mb-0 mt-1">Select your preferred date, time slot, and service address.</p>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="app-card p-4 p-md-5">
+                <h4 class="fw-bold mb-4">Booking Details</h4>
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">
+                            {% for error in form.non_field_errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.booking_date.id_for_label }}" class="form-label fw-semibold">Preferred Date</label>
+                            {{ form.booking_date }}
+                            {% if form.booking_date.errors %}
+                                <div class="text-danger small mt-1">{{ form.booking_date.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ form.booking_time.id_for_label }}" class="form-label fw-semibold">Preferred Time</label>
+                            {{ form.booking_time }}
+                            {% if form.booking_time.errors %}
+                                <div class="text-danger small mt-1">{{ form.booking_time.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ form.customer_name.id_for_label }}" class="form-label fw-semibold">Contact Name</label>
+                            {{ form.customer_name }}
+                            {% if form.customer_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.customer_name.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ form.contact_phone.id_for_label }}" class="form-label fw-semibold">Contact Phone</label>
+                            {{ form.contact_phone }}
+                            {% if form.contact_phone.errors %}
+                                <div class="text-danger small mt-1">{{ form.contact_phone.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label for="{{ form.service_address.id_for_label }}" class="form-label fw-semibold">Service Address</label>
+                            {{ form.service_address }}
+                            {% if form.service_address.errors %}
+                                <div class="text-danger small mt-1">{{ form.service_address.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">Additional Notes (Optional)</label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger small mt-1">{{ form.notes.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 mt-4 flex-wrap">
+                        <button type="submit" class="btn btn-primary btn-lg px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Confirm Booking
+                        </button>
+                        <a href="{% url 'services:detail' service.pk %}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="app-card p-4">
+                <h5 class="fw-bold mb-3">Service Summary</h5>
+                <img src="{{ service.get_image_url }}" alt="{{ service.name }}" class="img-fluid rounded-3 mb-3" style="max-height: 200px; width: 100%; object-fit: cover;">
+                <h4 class="text-primary fw-bold">{{ service.name }}</h4>
+                <p class="text-muted small">{{ service.description }}</p>
+                <hr>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Estimated Service Price</span>
+                    <span class="fs-4 fw-bold text-dark">₹{{ service.price }}</span>
+                </div>
+                <p class="text-muted small mt-3 mb-0">
+                    <i class="bi bi-info-circle me-1"></i>Your booking starts in <strong>Pending</strong> status until reviewed and assigned by our admin team.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Dashboard - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+            <p class="text-muted mb-0 mt-1">Track your bookings, explore services, and manage your account.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'services:list' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Book a Service
+            </a>
+            <a href="{% url 'bookings:history' %}" class="btn btn-outline-primary">
+                <i class="bi bi-clock-history me-1"></i>Full History
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'bookings:history' %}" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Total Bookings</div>
+                            <div class="stat-value">{{ stats.total }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-journal-check"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'bookings:history' %}?status=active" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Active / Pending</div>
+                            <div class="stat-value">{{ stats.active }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'bookings:history' %}?status=Completed" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Completed</div>
+                            <div class="stat-value">{{ stats.completed }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-check2-all"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'bookings:history' %}?status=cancelled" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Cancelled / Rejected</div>
+                            <div class="stat-value">{{ stats.cancelled }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-x-circle"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="app-card p-4 mb-5">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h4 class="fw-bold mb-0">Recent Bookings</h4>
+            <a href="{% url 'bookings:history' %}" class="btn btn-sm btn-outline-primary">View All Bookings</a>
+        </div>
+
+        {% if recent_bookings %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-mobile-cards">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#ID</th>
+                            <th>Service</th>
+                            <th>Date &amp; Time</th>
+                            <th>Technician</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in recent_bookings %}
+                            <tr>
+                                <td class="fw-semibold" data-label="Booking ID">#{{ booking.pk }}</td>
+                                <td data-label="Service">{{ booking.service.name }}</td>
+                                <td data-label="Date & Time">{{ booking.booking_date|date:"M d, Y" }} at {{ booking.booking_time|time:"h:i A" }}</td>
+                                <td data-label="Technician">
+                                    {% if booking.employee %}
+                                        {{ booking.employee.full_name }}
+                                    {% else %}
+                                        <span class="text-muted">Not assigned yet</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Price">₹{{ booking.total_price }}</td>
+                                <td data-label="Status">
+                                    <span class="badge {{ booking.status_badge_class }}">{{ booking.status }}</span>
+                                    {% if booking.can_customer_confirm_completion %}
+                                        <div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis">Needs Your Confirmation</span></div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end actions-cell">
+                                    <a href="{% url 'bookings:detail' booking.pk %}" class="btn btn-sm btn-outline-primary">Details</a>
+                                    {% if booking.can_customer_confirm_completion %}
+                                        <form method="post" action="{% url 'bookings:confirm_complete' booking.pk %}" class="d-inline" data-confirm="Confirm that booking #{{ booking.pk }} work is completed?">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="dashboard">
+                                            <button type="submit" class="btn btn-sm btn-success">Confirm Completed</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if booking.can_download_invoice %}
+                                        <a href="{% url 'bookings:invoice_pdf' booking.pk %}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-download me-1"></i>Invoice PDF
+                                        </a>
+                                    {% endif %}
+                                    {% if booking.can_cancel %}
+                                        <form method="post" action="{% url 'bookings:cancel' booking.pk %}" class="d-inline" data-confirm="Cancel booking #{{ booking.pk }}?">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <p class="text-muted mb-3">You have not booked any domestic services yet.</p>
+                <a href="{% url 'services:list' %}" class="btn btn-primary">Explore Available Services</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Quick Book a Service</h4>
+        <a href="{% url 'services:list' %}" class="text-decoration-none">Browse All</a>
+    </div>
+    <div class="row g-4">
+        {% for service in available_services %}
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <img src="{{ service.get_image_url }}" alt="{{ service.name }}" class="service-card-img">
+                    <div class="service-card-body">
+                        <h3>{{ service.name }}</h3>
+                        <p class="text-muted small flex-grow-1">{{ service.description|truncatewords:16 }}</p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="price-tag">₹{{ service.price }}</span>
+                            <a href="{% url 'bookings:create' service.pk %}" class="btn btn-primary btn-sm">Book Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

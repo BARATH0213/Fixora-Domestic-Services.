@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Employee Dashboard - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Employee Dashboard</h1>
+            <p class="text-muted mb-0 mt-1">
+                Welcome, {{ employee.full_name }} &middot; Specialization: <strong>{{ employee.specialization }}</strong>
+            </p>
+        </div>
+        <span class="badge {% if employee.is_available %}bg-success{% else %}bg-secondary{% endif %} fs-6 px-3 py-2">
+            {% if employee.is_available %}Available for Jobs{% else %}Currently Unavailable{% endif %}
+        </span>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'employees:jobs' %}" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Total Assigned Jobs</div>
+                            <div class="stat-value">{{ stats.total }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-briefcase"></i></div>
+                    </div>
+                    <span class="stat-card-hint">View details &amp; actions <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'employees:jobs' %}?status=Assigned" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Assigned (Pending Start)</div>
+                            <div class="stat-value">{{ stats.assigned }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-clipboard-check"></i></div>
+                    </div>
+                    <span class="stat-card-hint">View details &amp; actions <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'employees:jobs' %}?status=In%20Progress" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">In Progress</div>
+                            <div class="stat-value">{{ stats.in_progress }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-gear-wide-connected"></i></div>
+                    </div>
+                    <span class="stat-card-hint">View details &amp; actions <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'employees:jobs' %}?status=Completed" class="stat-card-link">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Completed</div>
+                            <div class="stat-value">{{ stats.completed }}</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+                    </div>
+                    <span class="stat-card-hint">View details &amp; actions <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="app-card p-3 p-md-4 mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-auto"><label for="status" class="fw-semibold">Filter Jobs:</label></div>
+            <div class="col-sm-4 col-md-3">
+                <select name="status" id="status" class="form-select">
+                    <option value="">All Assigned Jobs</option>
+                    <option value="Assigned" {% if status_filter == 'Assigned' %}selected{% endif %}>Assigned</option>
+                    <option value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                {% if status_filter %}
+                    <a href="{% url 'employees:dashboard' %}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="app-card p-4">
+        <h4 class="fw-bold mb-3">Assigned Service Jobs</h4>
+        {% if jobs %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-mobile-cards">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Job #</th>
+                            <th>Service</th>
+                            <th>Customer &amp; Phone</th>
+                            <th>Customer Address</th>
+                            <th>Schedule</th>
+                            <th>Status</th>
+                            <th class="text-end">Update Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in jobs %}
+                            <tr>
+                                <td class="fw-semibold" data-label="Job ID">#{{ job.pk }}</td>
+                                <td data-label="Service">
+                                    <div class="fw-semibold">{{ job.service.name }}</div>
+                                    <small class="text-muted">₹{{ job.total_price }}</small>
+                                </td>
+                                <td data-label="Customer">
+                                    <div class="fw-semibold">{{ job.customer_name }}</div>
+                                    <small class="text-muted"><i class="bi bi-telephone me-1"></i>{{ job.contact_phone }}</small>
+                                </td>
+                                <td class="small" data-label="Address">{{ job.service_address|truncatechars:45 }}</td>
+                                <td data-label="Schedule">
+                                    <div>{{ job.booking_date|date:"M d, Y" }}</div>
+                                    <small class="text-muted">{{ job.booking_time|time:"h:i A" }}</small>
+                                </td>
+                                <td data-label="Status">
+                                    <span class="badge {{ job.status_badge_class }}">{{ job.status }}</span>
+                                    {% if job.is_awaiting_customer_confirmation %}
+                                        <div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis">Awaiting Customer Confirm</span></div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end actions-cell">
+                                    <a href="{% url 'employees:job_detail' job.pk %}" class="btn btn-sm btn-outline-primary">Details</a>
+                                    {% if job.can_employee_mark_in_progress %}
+                                        <form method="post" action="{% url 'employees:update_status' job.pk %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="In Progress">
+                                            <input type="hidden" name="next" value="dashboard">
+                                            <button type="submit" class="btn btn-sm btn-primary">Start Job</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if job.can_employee_mark_completed %}
+                                        <form method="post" action="{% url 'employees:update_status' job.pk %}" class="d-inline" data-confirm="Mark job #{{ job.pk }} as Completed?">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="Completed">
+                                            <input type="hidden" name="next" value="dashboard">
+                                            <button type="submit" class="btn btn-sm btn-success">Complete</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-clipboard fs-1 text-primary mb-2"></i>
+                <h5>No assigned jobs yet</h5>
+                <p class="text-muted mb-0">When an administrator assigns bookings to you, they will appear here.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

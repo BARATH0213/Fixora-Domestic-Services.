@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Registered Customers - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Registered Customers</h1>
+            <p class="text-muted mb-0 mt-1">View customer contact details, addresses, and booking counts.</p>
+        </div>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="app-card p-3 p-md-4 mb-4">
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, username, email, or phone...">
+            <button type="submit" class="btn btn-primary px-4">Search</button>
+            {% if query %}
+                <a href="{% url 'admin_panel:customers' %}" class="btn btn-outline-secondary">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="app-card p-4">
+        {% if customers %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-mobile-cards">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Customer</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th>Total Bookings</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                            <tr>
+                                <td class="fw-semibold" data-label="Customer">{{ customer.get_full_name|default:customer.username }}</td>
+                                <td data-label="Username"><code>{{ customer.username }}</code></td>
+                                <td data-label="Email">{{ customer.email|default:"-" }}</td>
+                                <td data-label="Phone">
+                                    {% if customer.customer_profile %}
+                                        {{ customer.customer_profile.phone|default:"-" }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="small" data-label="Address">
+                                    {% if customer.customer_profile %}
+                                        {{ customer.customer_profile.address|default:"-"|truncatechars:45 }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td data-label="Bookings"><span class="badge bg-primary">{{ customer.booking_count }}</span></td>
+                                <td class="small text-muted" data-label="Joined">{{ customer.date_joined|date:"M d, Y" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted text-center py-4 mb-0">No registered customers found.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

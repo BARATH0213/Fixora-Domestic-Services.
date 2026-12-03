@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Booking #{{ booking.pk }} - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Booking #{{ booking.pk }} &mdash; {{ booking.service.name }}</h1>
+            <p class="text-muted mb-0 mt-1">Customer: {{ booking.customer_name }} ({{ booking.customer.username }})</p>
+        </div>
+        <span class="badge fs-6 px-3 py-2 {{ booking.status_badge_class }}">{{ booking.status }}</span>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="app-card p-4 mb-4">
+                <h5 class="fw-bold mb-3">Booking Information</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Service</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ booking.service.name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Price</dt>
+                    <dd class="col-sm-8 fw-bold text-primary">₹{{ booking.total_price }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Date &amp; Time</dt>
+                    <dd class="col-sm-8">{{ booking.booking_date|date:"M d, Y" }} at {{ booking.booking_time|time:"h:i A" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Customer Name</dt>
+                    <dd class="col-sm-8">{{ booking.customer_name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Contact Phone</dt>
+                    <dd class="col-sm-8">{{ booking.contact_phone }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Service Address</dt>
+                    <dd class="col-sm-8">{{ booking.service_address }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Assigned Employee</dt>
+                    <dd class="col-sm-8">
+                        {% if booking.employee %}
+                            {{ booking.employee.full_name }} (<code>{{ booking.employee.user.username }}</code> &mdash; {{ booking.employee.specialization }})
+                        {% else %}
+                            <span class="text-muted">Not assigned</span>
+                        {% endif %}
+                    </dd>
+
+                    {% if booking.notes %}
+                        <dt class="col-sm-4 text-muted">Customer Notes</dt>
+                        <dd class="col-sm-8">{{ booking.notes }}</dd>
+                    {% endif %}
+
+                    <dt class="col-sm-4 text-muted">Completion Verification</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge {% if booking.employee_completed %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} me-1">
+                            Employee: {% if booking.employee_completed %}Marked Done{% else %}Pending{% endif %}
+                        </span>
+                        <span class="badge {% if booking.customer_confirmed %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                            Customer: {% if booking.customer_confirmed %}Confirmed{% else %}Pending{% endif %}
+                        </span>
+                    </dd>
+                </dl>
+            </div>
+
+            <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-secondary">Back to All Bookings</a>
+        </div>
+
+        <div class="col-lg-5">
+            {% if can_accept or can_reject %}
+                <div class="app-card p-4 mb-4">
+                    <h5 class="fw-bold mb-3">Request Decision</h5>
+                    <div class="d-flex gap-2 flex-wrap">
+                        {% if can_accept %}
+                            <form method="post" action="{% url 'admin_panel:accept_booking' booking.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-lg me-1"></i>Accept Booking
+                                </button>
+                            </form>
+                        {% endif %}
+                        {% if can_reject %}
+                            <form method="post" action="{% url 'admin_panel:reject_booking' booking.pk %}" data-confirm="Reject booking #{{ booking.pk }}?">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-x-lg me-1"></i>Reject Booking
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if can_assign %}
+                <div class="app-card p-4 mb-4">
+                    <h5 class="fw-bold mb-3">Assign Employee</h5>
+                    {% if employees %}
+                        <form method="post" action="{% url 'admin_panel:assign_employee' booking.pk %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="assign-service-filter" class="form-label fw-semibold">Filter by Service</label>
+                                <select id="assign-service-filter" class="form-select">
+                                    <option value="">All Services</option>
+                                    {% for srv in services_list %}
+                                        <option value="{{ srv.pk }}" {% if default_service_filter == srv.pk %}selected{% endif %}>
+                                            {{ srv.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="assign-employee-search" class="form-label fw-semibold">Search Technician (Optional)</label>
+                                <input type="text" id="assign-employee-search" class="form-control" placeholder="Type name or specialization...">
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label for="employee_id" class="form-label fw-semibold mb-0">Select Available Technician</label>
+                                    <small id="assign-employee-count" class="text-primary fw-semibold"></small>
+                                </div>
+                                <select name="employee_id" id="employee_id" class="form-select" required>
+                                    <option value="">-- Choose Employee --</option>
+                                    {% for emp in employees %}
+                                        <option value="{{ emp.pk }}"
+                                                data-service-id="{{ emp.service_id|default:'' }}"
+                                                {% if booking.employee_id == emp.pk %}selected{% endif %}>
+                                            {{ emp.full_name }} ({{ emp.user.username }}) &mdash; {{ emp.specialization }}{% if emp.service %} ({{ emp.service.name }}){% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-person-check me-1"></i>Assign &amp; Mark Assigned
+                            </button>
+                        </form>
+                    {% else %}
+                        <p class="text-muted small mb-2">No available employees found.</p>
+                        <a href="{% url 'admin_panel:employee_add' %}" class="btn btn-sm btn-outline-primary">Add Employee</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div class="app-card p-4">
+                <h5 class="fw-bold mb-3">Override Status</h5>
+                <form method="post" action="{% url 'admin_panel:update_booking_status' booking.pk %}" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <select name="status" class="form-select">
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if booking.status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">Update</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const serviceFilter = document.getElementById('assign-service-filter');
+    const searchInput = document.getElementById('assign-employee-search');
+    const employeeSelect = document.getElementById('employee_id');
+    const countLabel = document.getElementById('assign-employee-count');
+    if (!serviceFilter || !employeeSelect) return;
+
+    const allOptions = Array.from(employeeSelect.options)
+        .filter(function (opt) { return opt.value !== ''; })
+        .map(function (opt) {
+            return {
+                value: opt.value,
+                text: opt.text,
+                serviceId: opt.getAttribute('data-service-id') || '',
+                selected: opt.selected
+            };
+        });
+
+    function applyFilter() {
+        const selectedService = serviceFilter.value;
+        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const currentValue = employeeSelect.value;
+
+        employeeSelect.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Choose Employee --';
+        employeeSelect.appendChild(placeholder);
+
+        let matchCount = 0;
+        allOptions.forEach(function (item) {
+            const matchesService = !selectedService || item.serviceId === selectedService || item.serviceId === '';
+            const matchesQuery = !query || item.text.toLowerCase().includes(query);
+            if (matchesService && matchesQuery) {
+                const option = document.createElement('option');
+                option.value = item.value;
+                option.textContent = item.text;
+                option.setAttribute('data-service-id', item.serviceId);
+                if (item.value === currentValue || (!currentValue && item.selected)) {
+                    option.selected = true;
+                }
+                employeeSelect.appendChild(option);
+                matchCount += 1;
+            }
+        });
+
+        if (countLabel) {
+            countLabel.textContent = matchCount + ' available';
+        }
+    }
+
+    serviceFilter.addEventListener('change', applyFilter);
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilter);
+    }
+    applyFilter();
+});
+</script>
+{% endblock %}

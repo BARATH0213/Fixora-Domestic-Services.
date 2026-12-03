@@ -1,0 +1,56 @@
+<div id="fixora-assistant-panel"
+     class="ai-assistant-panel d-none"
+     role="dialog"
+     aria-labelledby="ai-assistant-title"
+     aria-hidden="true"
+     data-endpoint="{% url 'accounts:assistant_ask' %}">
+    <div class="ai-assistant-header">
+        <div class="d-flex align-items-center gap-2">
+            <span class="ai-avatar"><i class="bi bi-stars"></i></span>
+            <div>
+                <div id="ai-assistant-title" class="fw-bold lh-sm">Fixora AI Assistant</div>
+                <small class="text-white-50">Instant guide for services, bookings &amp; invoices</small>
+            </div>
+        </div>
+        <button type="button" id="close-ai-assistant-btn" class="btn btn-sm btn-light bg-opacity-25 text-white border-0" aria-label="Close AI Assistant">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <div id="ai-chat-messages" class="ai-chat-messages">
+        <div class="ai-msg ai-msg-bot">
+            <div class="ai-bubble">
+                Hi! I&rsquo;m your <strong>Fixora AI Guide</strong>. Click a topic below or ask any doubt about services, live prices, booking steps, statuses, username rules, or PDF invoices.
+            </div>
+        </div>
+    </div>
+
+    <div id="ai-suggestions" class="ai-suggestions">
+        <button type="button" class="ai-chip" data-question="What services and prices do you offer?">Services &amp; Prices</button>
+        <button type="button" class="ai-chip" data-question="How do I book a service?">How to Book</button>
+        <button type="button" class="ai-chip" data-question="How does completion &amp; PDF invoice work?">Completion &amp; PDF</button>
+        <button type="button" class="ai-chip" data-question="What are the username rules?">Username Rules</button>
+    </div>
+
+    <form id="ai-assistant-form" class="ai-assistant-form" autocomplete="off">
+        {% csrf_token %}
+        <input type="text"
+               id="ai-assistant-input"
+               class="form-control form-control-sm"
+               placeholder="Ask a doubt about Fixora..."
+               maxlength="300"
+               required>
+        <button type="submit" class="btn btn-primary btn-sm px-3" aria-label="Send question">
+            <i class="bi bi-send-fill"></i>
+        </button>
+    </form>
+</div>
+
+<button type="button"
+        id="ai-assistant-fab"
+        class="ai-assistant-fab"
+        aria-label="Open Fixora AI Assistant"
+        title="Ask Fixora AI Guide">
+    <i class="bi bi-chat-dots-fill"></i>
+    <span class="d-none d-sm-inline ms-1">AI Guide</span>
+</button>

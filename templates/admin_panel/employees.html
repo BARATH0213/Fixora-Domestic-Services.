@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Employees - Admin Panel{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Manage Employees</h1>
+            <p class="text-muted mb-0 mt-1">Add technicians, update specializations, or remove staff accounts.</p>
+        </div>
+        <a href="{% url 'admin_panel:employee_add' %}" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i>Add Employee
+        </a>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="app-card p-3 p-md-4 mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search name, username, specialization, or phone...">
+            </div>
+            <div class="col-md-4">
+                <select name="service" class="form-select">
+                    <option value="">All Services</option>
+                    {% for srv in services_list %}
+                        <option value="{{ srv.pk }}" {% if service_filter == srv.pk|stringformat:"s" %}selected{% endif %}>{{ srv.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                {% if service_filter or query %}
+                    <a href="{% url 'admin_panel:employees' %}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="app-card p-4">
+        {% if employees %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-mobile-cards">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Username</th>
+                            <th>Phone &amp; Email</th>
+                            <th>Specialization</th>
+                            <th>Status</th>
+                            <th>Assigned Jobs</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in employees %}
+                            <tr>
+                                <td class="fw-semibold" data-label="Employee">{{ emp.full_name }}</td>
+                                <td data-label="Username"><code>{{ emp.user.username }}</code></td>
+                                <td data-label="Contact">
+                                    <div>{{ emp.phone }}</div>
+                                    <small class="text-muted">{{ emp.user.email }}</small>
+                                </td>
+                                <td data-label="Specialization">
+                                    <div>{{ emp.specialization }}</div>
+                                    {% if emp.service %}
+                                        <small class="text-muted">Primary: {{ emp.service.name }}</small>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Status">
+                                    <span class="badge {% if emp.is_available %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {% if emp.is_available %}Available{% else %}Unavailable{% endif %}
+                                    </span>
+                                </td>
+                                <td data-label="Assigned Jobs">{{ emp.job_count }}</td>
+                                <td class="text-end actions-cell">
+                                    <a href="{% url 'admin_panel:employee_edit' emp.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form method="post" action="{% url 'admin_panel:employee_delete' emp.pk %}" class="d-inline" data-confirm="Remove employee '{{ emp.full_name }}'?">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <p class="text-muted mb-3">No employees added yet.</p>
+                <a href="{% url 'admin_panel:employee_add' %}" class="btn btn-primary">Add First Employee</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

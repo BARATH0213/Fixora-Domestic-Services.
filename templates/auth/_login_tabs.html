@@ -1,0 +1,22 @@
+<ul class="nav nav-pills nav-fill gap-2 p-1 bg-light rounded-3 mb-4 border">
+    <li class="nav-item">
+        <a class="nav-link py-2 small fw-semibold {% if active_tab == 'customer' %}active{% else %}text-secondary{% endif %}" href="{% url 'accounts:login' %}">
+            <i class="bi bi-person me-1"></i>Customer
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link py-2 small fw-semibold {% if active_tab == 'employee' %}active{% else %}text-secondary{% endif %}" href="{% url 'employees:login' %}">
+            <i class="bi bi-tools me-1"></i>Employee
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link py-2 small fw-semibold {% if active_tab == 'admin' %}active{% else %}text-secondary{% endif %}" href="{% url 'accounts:admin_login' %}">
+            <i class="bi bi-shield-lock me-1"></i>Admin
+        </a>
+    </li>
+</ul>
+{% if user.is_authenticated %}
+    <div class="alert alert-info py-2 px-3 small mb-3">
+        <i class="bi bi-info-circle me-1"></i>Currently signed in as <strong>{{ user.username }}</strong>. Enter credentials below to switch accounts.
+    </div>
+{% endif %}

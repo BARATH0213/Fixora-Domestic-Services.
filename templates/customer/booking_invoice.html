@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice {{ invoice_number }} - Fixora{% endblock %}
+
+{% block extra_css %}
+<style>
+@media print {
+    .navbar, .footer, .mobile-bottom-nav, .no-print {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        padding-bottom: 0 !important;
+    }
+    .app-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-header no-print">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>Service Invoice {{ invoice_number }}</h1>
+            <p class="text-muted mb-0 mt-1">Verified completed booking #{{ booking.pk }}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'bookings:invoice_pdf' booking.pk %}" class="btn btn-primary">
+                <i class="bi bi-file-earmark-arrow-down me-1"></i>Download PDF
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-primary">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+            <a href="{% url 'bookings:detail' booking.pk %}" class="btn btn-outline-secondary">
+                Back to Booking
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4 pb-5">
+    <div class="app-card overflow-hidden">
+        <div class="p-4 p-md-5 text-white" style="background: linear-gradient(135deg, #0f2557 0%, #1d4ed8 60%, #0ea5e9 100%);">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                <div>
+                    <h2 class="fw-bold mb-1">FIXORA DOMESTIC SERVICES</h2>
+                    <p class="mb-0 text-white-50">Reliable Home Services at Your Doorstep</p>
+                </div>
+                <div class="text-md-end">
+                    <div class="fs-4 fw-bold">INVOICE</div>
+                    <div class="fw-semibold">{{ invoice_number }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 p-md-5">
+            <div class="row g-3 p-3 rounded-3 mb-4" style="background: #eff6ff; border: 1px solid #dbeafe;">
+                <div class="col-md-6">
+                    <div class="small text-muted">Invoice Number</div>
+                    <div class="fw-bold">{{ invoice_number }}</div>
+                    <div class="small text-muted mt-2">Booking Reference</div>
+                    <div class="fw-semibold">#{{ booking.pk }}</div>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="small text-muted">Completed &amp; Confirmed Date</div>
+                    <div class="fw-semibold">{{ booking.updated_at|date:"M d, Y h:i A" }}</div>
+                    <div class="small text-muted mt-2">Status</div>
+                    <span class="badge bg-success">Completed (Verified)</span>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <h6 class="fw-bold text-primary text-uppercase small mb-2">Billed To</h6>
+                    <p class="fw-bold mb-1">{{ booking.customer_name }}</p>
+                    <p class="text-muted small mb-1"><i class="bi bi-telephone me-1"></i>{{ booking.contact_phone }}</p>
+                    <p class="text-muted small mb-0">{{ booking.service_address }}</p>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="fw-bold text-primary text-uppercase small mb-2">Service &amp; Technician</h6>
+                    <p class="fw-bold mb-1">{{ booking.service.name }}</p>
+                    <p class="text-muted small mb-1">Scheduled: {{ booking.booking_date|date:"M d, Y" }} at {{ booking.booking_time|time:"h:i A" }}</p>
+                    {% if booking.employee %}
+                        <p class="text-muted small mb-0">Technician: {{ booking.employee.full_name }} ({{ booking.employee.specialization }})</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Service Description</th>
+                            <th>Scheduled Slot</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ booking.service.name }}</div>
+                                <small class="text-muted">{{ booking.service.description }}</small>
+                            </td>
+                            <td>{{ booking.booking_date|date:"M d, Y" }} &middot; {{ booking.booking_time|time:"h:i A" }}</td>
+                            <td class="text-end fw-bold fs-5">₹{{ booking.total_price }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light">
+                            <th colspan="2" class="text-end">Grand Total</th>
+                            <th class="text-end text-primary fs-5">₹{{ booking.total_price }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <div>
+                    <i class="bi bi-shield-check me-1"></i>
+                    <strong>Dual Verification Confirmed:</strong>
+                    Employee marked work done &amp; customer confirmed completion.
+                </div>
+                <span class="badge bg-success">Verified</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 border-top text-muted small">
+                <div>Support: support@fixora.com &middot; +91 9876543210</div>
+                <div class="no-print">
+                    <a href="{% url 'bookings:invoice_pdf' booking.pk %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-download me-1"></i>Download PDF Invoice
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

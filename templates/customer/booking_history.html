@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}My Booking History - Fixora{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1>My Booking History</h1>
+            <p class="text-muted mb-0 mt-1">Track current status, assigned professionals, and past bookings.</p>
+        </div>
+        <a href="{% url 'services:list' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>New Booking
+        </a>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <div class="app-card p-3 p-md-4 mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label for="status" class="form-label mb-0 fw-semibold">Filter by Status:</label>
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <select name="status" id="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active / Pending</option>
+                    <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled / Rejected</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                {% if status_filter %}
+                    <a href="{% url 'bookings:history' %}" class="btn btn-outline-secondary">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="app-card p-4">
+        {% if bookings %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-mobile-cards">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Service</th>
+                            <th>Scheduled</th>
+                            <th>Address</th>
+                            <th>Assigned Employee</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                            <tr>
+                                <td class="fw-semibold" data-label="Booking ID">#{{ booking.pk }}</td>
+                                <td data-label="Service">{{ booking.service.name }}</td>
+                                <td data-label="Scheduled">
+                                    <div>{{ booking.booking_date|date:"M d, Y" }}</div>
+                                    <small class="text-muted">{{ booking.booking_time|time:"h:i A" }}</small>
+                                </td>
+                                <td class="small" data-label="Address">{{ booking.service_address|truncatechars:40 }}</td>
+                                <td data-label="Technician">
+                                    {% if booking.employee %}
+                                        {{ booking.employee.full_name }}
+                                    {% else %}
+                                        <span class="text-muted">Unassigned</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-semibold" data-label="Price">₹{{ booking.total_price }}</td>
+                                <td data-label="Status">
+                                    <span class="badge {{ booking.status_badge_class }}">{{ booking.status }}</span>
+                                    {% if booking.can_customer_confirm_completion %}
+                                        <div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis">Needs Your Confirmation</span></div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end actions-cell">
+                                    <a href="{% url 'bookings:detail' booking.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                                    {% if booking.can_customer_confirm_completion %}
+                                        <form method="post" action="{% url 'bookings:confirm_complete' booking.pk %}" class="d-inline" data-confirm="Confirm that booking #{{ booking.pk }} work is completed?">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="history">
+                                            <button type="submit" class="btn btn-sm btn-success">Confirm Completed</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if booking.can_download_invoice %}
+                                        <a href="{% url 'bookings:invoice_pdf' booking.pk %}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-download me-1"></i>Invoice PDF
+                                        </a>
+                                    {% endif %}
+                                    {% if booking.can_cancel %}
+                                        <form method="post" action="{% url 'bookings:cancel' booking.pk %}" class="d-inline" data-confirm="Are you sure you want to cancel booking #{{ booking.pk }}?">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-calendar-x fs-1 text-primary mb-2"></i>
+                <h5>No bookings found</h5>
+                <p class="text-muted mb-3">Book a domestic service whenever you need help at home.</p>
+                <a href="{% url 'services:list' %}" class="btn btn-primary">Browse Services</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
