@@ -1,6 +1,8 @@
 """
 URL configuration for Domestic_Service project.
 """
+import logging
+
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -63,6 +65,7 @@ def contact_page(request):
                     'Thank you for contacting Fixora! Your message has been sent to our admin support team.',
                 )
             except Exception:
+                logging.getLogger(__name__).exception('Failed to send contact notification email.')
                 messages.success(
                     request,
                     'Thank you for contacting Fixora! Your message was saved for our admin team.',

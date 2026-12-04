@@ -19,10 +19,18 @@ from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load local .env file during development if python-dotenv is installed
-if importlib.util.find_spec('dotenv') is not None:
-    from dotenv import load_dotenv
-    load_dotenv(BASE_DIR / '.env')
+# Load local .env file during development (works with or without python-dotenv)
+_env_file = BASE_DIR / '.env'
+if _env_file.exists():
+    if importlib.util.find_spec('dotenv') is not None:
+        from dotenv import load_dotenv
+        load_dotenv(_env_file)
+    else:
+        for _line in _env_file.read_text(encoding='utf-8').splitlines():
+            _line = _line.strip()
+            if _line and not _line.startswith('#') and '=' in _line:
+                _k, _v = _line.split('=', 1)
+                os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
 
 # Production vs Local environment detection
