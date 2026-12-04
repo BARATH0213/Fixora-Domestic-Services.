@@ -1,5 +1,7 @@
 from datetime import date, time, timedelta
 from decimal import Decimal
+import json
+from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -516,3 +518,58 @@ class DomesticServiceSystemTests(TestCase):
         self.client.post(reverse('admin_panel:employee_delete', args=[temp_emp.pk]))
         self.assertFalse(Employee.objects.filter(pk=temp_emp.pk).exists())
         self.assertFalse(User.objects.filter(username='tempemp').exists())
+
+    def test_https_email_backend_and_contact_timeout_fallback(self):
+        from Domestic_Service.email_backends import HTTPSApiEmailBackend
+
+        fake_resp = MagicMock()
+        fake_resp.status = 200
+        fake_resp.__enter__.return_value = fake_resp
+        fake_resp.__exit__.return_value = False
+
+        with patch('urllib.request.urlopen', return_value=fake_resp) as mocked_open:
+            resend_backend = HTTPSApiEmailBackend(provider='resend', api_key='re_test_123', timeout=5)
+            msg = mail.EmailMessage(
+                subject='Test Subject',
+                body='Hello Fixora',
+                from_email='Fixora Support <onboarding@resend.dev>',
+                to=['fixorasupport123@gmail.com'],
+                reply_to=['customer@example.com'],
+            )
+            self.assertEqual(resend_backend.send_messages([msg]), 1)
+            req = mocked_open.call_args[0][0]
+            self.assertEqual(req.full_url, 'https://api.resend.com/emails')
+            payload = json.loads(req.data.decode('utf-8'))
+            self.assertEqual(payload['to'], ['fixorasupport123@gmail.com'])
+            self.assertEqual(payload['reply_to'], ['customer@example.com'])
+
+        with patch('urllib.request.urlopen', return_value=fake_resp) as mocked_open:
+            brevo_backend = HTTPSApiEmailBackend(provider='brevo', api_key='xkeysib_test_123', timeout=5)
+            msg = mail.EmailMessage(
+                subject='Brevo Subject',
+                body='Hello via Brevo',
+                from_email='Fixora <fixorasupport123@gmail.com>',
+                to=['fixorasupport123@gmail.com'],
+                reply_to=['customer@example.com'],
+            )
+            self.assertEqual(brevo_backend.send_messages([msg]), 1)
+            req = mocked_open.call_args[0][0]
+            self.assertEqual(req.full_url, 'https://api.brevo.com/v3/smtp/email')
+            payload = json.loads(req.data.decode('utf-8'))
+            self.assertEqual(payload['sender']['email'], 'fixorasupport123@gmail.com')
+            self.assertEqual(payload['replyTo']['email'], 'customer@example.com')
+
+        with patch('django.core.mail.EmailMessage.send', side_effect=TimeoutError('SMTP blocked')):
+            resp = self.client.post(
+                reverse('contact'),
+                {
+                    'name': 'Timeout Tester',
+                    'email': 'timeout@example.com',
+                    'subject': 'Fallback Test',
+                    'message': 'Checking timeout resilience.',
+                },
+                follow=True,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'Your message was saved for our admin team.')
+            self.assertTrue(ContactMessage.objects.filter(name='Timeout Tester').exists())

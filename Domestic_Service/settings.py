@@ -218,16 +218,44 @@ if not DEBUG:
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', 'fixorasupport123@gmail.com')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', CONTACT_EMAIL)
-_smtp_password = os.environ.get('EMAIL_HOST_PASSWORD', '')
+_resend_api_key = os.environ.get('RESEND_API_KEY', '').strip()
+_brevo_api_key = os.environ.get('BREVO_API_KEY', '').strip()
+_smtp_password = os.environ.get('EMAIL_HOST_PASSWORD', '').strip()
+_email_timeout = int(os.environ.get('EMAIL_TIMEOUT', '8'))
 
-if DEBUG and not _smtp_password:
+if _resend_api_key:
+    DEFAULT_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'Fixora Support <onboarding@resend.dev>')
+    MAILERS = {
+        'default': {
+            'BACKEND': 'Domestic_Service.email_backends.HTTPSApiEmailBackend',
+            'OPTIONS': {
+                'provider': 'resend',
+                'api_key': _resend_api_key,
+                'timeout': _email_timeout,
+            },
+        },
+    }
+elif _brevo_api_key:
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', CONTACT_EMAIL)
+    MAILERS = {
+        'default': {
+            'BACKEND': 'Domestic_Service.email_backends.HTTPSApiEmailBackend',
+            'OPTIONS': {
+                'provider': 'brevo',
+                'api_key': _brevo_api_key,
+                'timeout': _email_timeout,
+            },
+        },
+    }
+elif DEBUG and not _smtp_password:
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', CONTACT_EMAIL)
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.console.EmailBackend',
         },
     }
 else:
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', CONTACT_EMAIL)
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
@@ -237,6 +265,7 @@ else:
                 'username': os.environ.get('EMAIL_HOST_USER', CONTACT_EMAIL),
                 'password': _smtp_password,
                 'use_tls': os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes'),
+                'timeout': _email_timeout,
             },
         },
     }
