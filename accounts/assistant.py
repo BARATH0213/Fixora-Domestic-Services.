@@ -264,7 +264,7 @@ def build_assistant_reply(question, user=None):
     if any(kw in q for kw in ('contact', 'support', 'email', 'phone', 'call', 'helpdesk', 'about', 'hours')):
         return {
             'reply': (
-                'You can reach Fixora Support at support@fixora.com or +91 9876543210 '
+                'You can reach Fixora Support at fixorasupport123@gmail.com or +91 9876543210 '
                 '(Monday to Sunday, 8:00 AM - 8:00 PM), or send a message on the Contact page.'
             ),
             'links': [

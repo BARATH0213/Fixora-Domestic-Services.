@@ -21,4 +21,7 @@ urlpatterns = [
     path('employees/add/', admin_views.admin_employee_create_view, name='employee_add'),
     path('employees/<int:pk>/edit/', admin_views.admin_employee_edit_view, name='employee_edit'),
     path('employees/<int:pk>/delete/', admin_views.admin_employee_delete_view, name='employee_delete'),
+    path('messages/', admin_views.admin_messages_view, name='messages'),
+    path('messages/<int:pk>/toggle-read/', admin_views.admin_toggle_message_read_view, name='toggle_message_read'),
+    path('messages/<int:pk>/delete/', admin_views.admin_delete_message_view, name='delete_message'),
 ]

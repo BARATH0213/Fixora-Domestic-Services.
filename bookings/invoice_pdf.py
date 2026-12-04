@@ -129,7 +129,7 @@ def generate_booking_invoice_pdf(booking):
     # Footer
     add_line(42, 96, 553, 96)
     add_text(42, 76, 'Thank you for choosing Fixora Domestic Services!', font='F2', size=10, rgb=(0.114, 0.306, 0.847))
-    add_text(42, 60, 'For billing or service support: support@fixora.com | +91 9876543210', font='F1', size=9, rgb=(0.4, 0.45, 0.52))
+    add_text(42, 60, 'For billing or service support: fixorasupport123@gmail.com | +91 9876543210', font='F1', size=9, rgb=(0.4, 0.45, 0.52))
     add_text(42, 46, 'This is a computer-generated invoice for your confirmed service booking.', font='F1', size=9, rgb=(0.4, 0.45, 0.52))
 
     stream_data = '\n'.join(commands).encode('latin-1')

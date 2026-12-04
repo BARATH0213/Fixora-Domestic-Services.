@@ -2,11 +2,12 @@ from datetime import date, time, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import CustomerProfile
+from accounts.models import ContactMessage, CustomerProfile
 from bookings.models import Booking
 from employees.models import Employee
 from services.models import Service
@@ -101,6 +102,7 @@ class DomesticServiceSystemTests(TestCase):
         contact_resp = self.client.get(reverse('contact'))
         self.assertEqual(contact_resp.status_code, 200)
         self.assertContains(contact_resp, 'Send Us a Message')
+        self.assertContains(contact_resp, 'fixorasupport123@gmail.com')
 
         post_resp = self.client.post(
             reverse('contact'),
@@ -112,6 +114,46 @@ class DomesticServiceSystemTests(TestCase):
             },
         )
         self.assertRedirects(post_resp, reverse('contact'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['fixorasupport123@gmail.com'])
+        self.assertEqual(mail.outbox[0].reply_to, ['john@example.com'])
+        self.assertIn('Plumbing Inquiry', mail.outbox[0].subject)
+        self.assertIn('Need quote for bathroom pipe replacement.', mail.outbox[0].body)
+
+        saved_msg = ContactMessage.objects.get()
+        self.assertEqual(saved_msg.name, 'John Doe')
+        self.assertFalse(saved_msg.is_read)
+
+        # Customer cannot access admin messages inbox
+        self.client.login(username='john_customer', password='StrongPassword123!')
+        self.assertRedirects(
+            self.client.get(reverse('admin_panel:messages')),
+            f"{reverse('accounts:admin_login')}?next={reverse('admin_panel:messages')}",
+            fetch_redirect_response=False,
+        )
+
+        # Admin sees message on dashboard and messages inbox, toggles read, and deletes
+        self.client.login(username='admin_test', password='StrongPassword123!')
+        admin_dash = self.client.get(reverse('admin_panel:dashboard'))
+        self.assertContains(admin_dash, 'Customer Messages (1)')
+        self.assertContains(admin_dash, 'btn-primary w-100 py-2')
+
+        inbox_resp = self.client.get(reverse('admin_panel:messages'))
+        self.assertEqual(inbox_resp.status_code, 200)
+        self.assertContains(inbox_resp, 'Plumbing Inquiry')
+        self.assertContains(inbox_resp, 'Need quote for bathroom pipe replacement.')
+
+        self.client.post(reverse('admin_panel:toggle_message_read', args=[saved_msg.pk]))
+        saved_msg.refresh_from_db()
+        self.assertTrue(saved_msg.is_read)
+
+        # Dashboard unread count drops to 0 and button reverts to normal outline
+        admin_dash_after = self.client.get(reverse('admin_panel:dashboard'))
+        self.assertContains(admin_dash_after, 'Customer Messages (0)')
+        self.assertNotContains(admin_dash_after, 'btn-primary w-100 py-2')
+
+        self.client.post(reverse('admin_panel:delete_message', args=[saved_msg.pk]))
+        self.assertFalse(ContactMessage.objects.filter(pk=saved_msg.pk).exists())
 
     def test_ai_assistant_button_and_responses(self):
         home_resp = self.client.get(reverse('home'))

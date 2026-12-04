@@ -1,0 +1,22 @@
+databases:
+  - name: fixora-db
+    plan: free
+    databaseName: fixoradb
+    user: fixorauser
+
+services:
+  - type: web
+    name: fixora
+    runtime: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn Domestic_Service.wsgi:application"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: WEB_CONCURRENCY
+        value: 2
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fixora-db
+          property: connectionString

@@ -85,10 +85,27 @@
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-md-3"><a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-primary w-100 py-2">All Bookings</a></div>
-        <div class="col-md-3"><a href="{% url 'admin_panel:bookings' %}?status=ongoing" class="btn btn-outline-primary w-100 py-2">Ongoing Jobs ({{ stats.ongoing_bookings }})</a></div>
-        <div class="col-md-3"><a href="{% url 'admin_panel:bookings' %}?status=Completed" class="btn btn-outline-success w-100 py-2">Completed Bookings</a></div>
-        <div class="col-md-3"><a href="{% url 'admin_panel:customers' %}" class="btn btn-outline-secondary w-100 py-2">View Customers</a></div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-primary w-100 py-2">All Bookings</a>
+        </div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_panel:bookings' %}?status=ongoing"
+               class="btn {% if stats.ongoing_bookings > 0 %}btn-primary{% else %}btn-outline-primary{% endif %} w-100 py-2">
+                Ongoing Jobs ({{ stats.ongoing_bookings }})
+            </a>
+        </div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_panel:bookings' %}?status=Completed" class="btn btn-outline-success w-100 py-2">Completed Bookings</a>
+        </div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_panel:customers' %}" class="btn btn-outline-secondary w-100 py-2">View Customers</a>
+        </div>
+        <div class="col-12 col-md">
+            <a href="{% url 'admin_panel:messages' %}"
+               class="btn {% if stats.unread_messages > 0 %}btn-primary{% else %}btn-outline-primary{% endif %} w-100 py-2">
+                <i class="bi bi-envelope-fill me-1"></i>Customer Messages ({{ stats.unread_messages }})
+            </a>
+        </div>
     </div>
 
     <div class="app-card p-4 mb-4">

@@ -209,7 +209,11 @@ if not DEBUG:
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-if DEBUG:
+CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', 'fixorasupport123@gmail.com')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', CONTACT_EMAIL)
+_smtp_password = os.environ.get('EMAIL_HOST_PASSWORD', '')
+
+if DEBUG and not _smtp_password:
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.console.EmailBackend',
@@ -219,10 +223,12 @@ else:
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
-            'HOST': os.environ.get('EMAIL_HOST', 'localhost'),
-            'PORT': int(os.environ.get('EMAIL_PORT', '587')),
-            'USER': os.environ.get('EMAIL_HOST_USER', ''),
-            'PASSWORD': os.environ.get('EMAIL_HOST_PASSWORD', ''),
-            'USE_TLS': os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes'),
+            'OPTIONS': {
+                'host': os.environ.get('EMAIL_HOST', 'smtp.gmail.com'),
+                'port': int(os.environ.get('EMAIL_PORT', '587')),
+                'username': os.environ.get('EMAIL_HOST_USER', CONTACT_EMAIL),
+                'password': _smtp_password,
+                'use_tls': os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes'),
+            },
         },
     }

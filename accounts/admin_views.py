@@ -5,6 +5,7 @@ from django.db.models import Case, Count, IntegerField, ProtectedError, Q, Value
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.models import ContactMessage
 from accounts.utils import admin_required
 from bookings.models import Booking
 from employees.forms import EmployeeCreateForm, EmployeeEditForm
@@ -34,6 +35,8 @@ def admin_dashboard_view(request):
         'ongoing_bookings': Booking.objects.filter(
             status__in=[Booking.STATUS_ACCEPTED, Booking.STATUS_ASSIGNED, Booking.STATUS_IN_PROGRESS]
         ).count(),
+        'total_messages': ContactMessage.objects.count(),
+        'unread_messages': ContactMessage.objects.filter(is_read=False).count(),
     }
 
     pending_requests = (
@@ -433,3 +436,59 @@ def admin_employee_delete_view(request, pk):
     user.delete()
     messages.success(request, f'Employee "{name}" has been removed.')
     return redirect('admin_panel:employees')
+
+
+@admin_required
+def admin_messages_view(request):
+    """Display all customer/visitor inquiries sent through the Contact Us page."""
+    status_filter = request.GET.get('status', '').strip()
+    query = request.GET.get('q', '').strip()
+
+    inbox = ContactMessage.objects.all()
+    if status_filter == 'unread':
+        inbox = inbox.filter(is_read=False)
+    elif status_filter == 'read':
+        inbox = inbox.filter(is_read=True)
+    else:
+        status_filter = ''
+
+    if query:
+        inbox = inbox.filter(
+            Q(name__icontains=query)
+            | Q(email__icontains=query)
+            | Q(subject__icontains=query)
+            | Q(message__icontains=query)
+        )
+
+    return render(
+        request,
+        'admin_panel/messages.html',
+        {
+            'inbox': inbox,
+            'status_filter': status_filter,
+            'query': query,
+            'total_count': ContactMessage.objects.count(),
+            'unread_count': ContactMessage.objects.filter(is_read=False).count(),
+        },
+    )
+
+
+@admin_required
+@require_POST
+def admin_toggle_message_read_view(request, pk):
+    msg = get_object_or_404(ContactMessage, pk=pk)
+    msg.is_read = not msg.is_read
+    msg.save(update_fields=['is_read'])
+    state = 'read' if msg.is_read else 'unread'
+    messages.success(request, f'Message "{msg.subject}" marked as {state}.')
+    return redirect('admin_panel:messages')
+
+
+@admin_required
+@require_POST
+def admin_delete_message_view(request, pk):
+    msg = get_object_or_404(ContactMessage, pk=pk)
+    subject = msg.subject
+    msg.delete()
+    messages.success(request, f'Message "{subject}" deleted.')
+    return redirect('admin_panel:messages')
